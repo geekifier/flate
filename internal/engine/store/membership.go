@@ -338,6 +338,7 @@ func (s *Store) publishRegionObjectLocked(
 	if cell.generation == 0 && cell.static == nil && len(sh.members[id]) == 0 && sh.slots[id] == nil {
 		return publications
 	}
+	wake := sh.arrivalDeferredLocked(id)
 	if cell.hidden && state.live {
 		sh.clearFacetsLocked(id)
 	}
@@ -365,7 +366,8 @@ func (s *Store) publishRegionObjectLocked(
 	if artifactChanged || referenceChanged {
 		publications = s.appendRegionArtifactLocked(new(state), new(cell), new(view), publications)
 	}
-	if (state.direct || state.before != after.Obj) && (after.Obj != nil || state.visible || !cell.hidden) {
+	if (state.direct || state.before != after.Obj || wake) && (after.Obj != nil || state.visible || !cell.hidden) {
+		sh.settleArrivalLocked(s, id)
 		event := fireUnderLock(s, EventObjectAdded, id)
 		event.payload = after.Obj
 		publications = append(
@@ -376,7 +378,7 @@ func (s *Store) publishRegionObjectLocked(
 				document:     state.document,
 				after:        after.Obj,
 				nextDocument: after.Doc,
-				force:        state.seed,
+				force:        state.seed || wake,
 			},
 		)
 	}
@@ -828,9 +830,13 @@ func (sh *shard) inclusionArrival(
 	// Publication wakes the child after replacing its provisional declaration.
 	obj := sh.objectLocked(id)
 	if indexed || obj != nil && cmp.Or(expected, obj) == obj {
+		sh.settleArrivalLocked(s, id)
 		dispatch := fireUnderLock(s, EventObjectAdded, id)
 		dispatch.payload = obj
 		return dispatch
+	}
+	if obj != nil {
+		sh.deferArrivalLocked(s, id)
 	}
 	return eventDispatch{}
 }

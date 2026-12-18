@@ -1,0 +1,162 @@
+{
+  "source": {
+    "repository": "home-operations/flate",
+    "revision": "b30836831b3c7af76e54deb66b6fc92e1144f2e5",
+    "paths": [
+      "internal/engine/store"
+    ],
+    "reductions": "Reduce a flux-operator chart bump from issue #1774 to one emitted OCIRepository and its HelmRelease under a Kustomization with commonMetadata, targetNamespace and an unreadable substituteFrom Secret."
+  },
+  "repositories": [
+    {
+      "name": "repo",
+      "directory": "repo"
+    }
+  ],
+  "commits": [
+    {
+      "name": "base",
+      "repository": "repo",
+      "author": "fixture",
+      "email": "fixture@example.test",
+      "time": "2000-01-01T00:00:00Z",
+      "parents": [],
+      "refs": [
+        "refs/heads/base"
+      ]
+    },
+    {
+      "name": "head",
+      "repository": "repo",
+      "overlay": "head",
+      "author": "fixture",
+      "email": "fixture@example.test",
+      "time": "2000-01-01T00:00:01Z",
+      "parents": [
+        "base"
+      ],
+      "refs": [
+        "refs/heads/main"
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "name": "head",
+      "directory": "overlays/head"
+    }
+  ],
+  "cases": [
+    {
+      "name": "reported",
+      "description": "The changed emitted source is dispatched on both snapshots.",
+      "setup": [
+        {
+          "commit": "head"
+        }
+      ],
+      "cache": {
+        "repeat": "reset"
+      },
+      "steps": [
+        {
+          "id": "reported",
+          "invoke": {
+            "argv": [
+              "diff",
+              "ks",
+              "-o",
+              "json",
+              "--base",
+              "@@commit:base@@",
+              "--path",
+              "@@repo@@/clusters",
+              "--no-progress",
+              "--concurrency",
+              "2",
+              "--cache-dir",
+              "@@cache@@"
+            ],
+            "expect": {
+              "stdout": "expect/diff.stdout",
+              "stderr": "expect/diff.stderr",
+              "code": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "repo/clusters/ks.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Declare the entry Kustomization that applies the application Kustomizations."
+    },
+    {
+      "path": "repo/apps/kustomization.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Select the flux-system package."
+    },
+    {
+      "path": "repo/apps/flux-system/kustomization.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Apply the application Kustomization and its substitution Secret in flux-system."
+    },
+    {
+      "path": "repo/apps/flux-system/cluster-secrets.sops.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Keep the substitution input unreadable with fake SOPS data."
+    },
+    {
+      "path": "repo/apps/flux-system/flux-operator/ks.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Emit the source with commonMetadata, targetNamespace and substituteFrom, so the admitted declaration differs from the stored one."
+    },
+    {
+      "path": "repo/apps/flux-system/flux-operator/app/kustomization.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Select the source and its HelmRelease."
+    },
+    {
+      "path": "repo/apps/flux-system/flux-operator/app/helmrelease.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Declare the emitted OCIRepository and the HelmRelease that waits on it at the base tag. The invalid reference keeps the fetch offline."
+    },
+    {
+      "path": "overlays/head/repo/apps/flux-system/flux-operator/app/helmrelease.yaml",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Change only the OCIRepository tag."
+    },
+    {
+      "path": "expect/diff.stdout",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Require the complete tag change."
+    },
+    {
+      "path": "expect/diff.stderr",
+      "cases": [
+        "reported"
+      ],
+      "purpose": "Require the source's own fetch failure on both snapshots instead of a dependency that was never dispatched."
+    }
+  ]
+}

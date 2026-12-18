@@ -26,10 +26,13 @@ func (s *Store) commitStable(slot *producerSlot, prev, proposal *Emission, gener
 	}
 	if proposal == prev {
 		ps.mu.Unlock()
+		s.deliverArrivals(proposal, false)
 		return publicationAccepted
 	}
 	if proposal != prev && proposal.revision == prev.revision {
-		return s.commitRevisionLocked(ps, slot, proposal)
+		result := s.commitRevisionLocked(ps, slot, proposal)
+		s.deliverArrivals(proposal, false)
+		return result
 	}
 	checkStableCapacityLocked(ps, slot, proposal)
 	for i := range proposal.entries {
@@ -53,6 +56,7 @@ func (s *Store) commitStable(slot *producerSlot, prev, proposal *Emission, gener
 	ps.mu.Unlock()
 	dispatchEvents(events.objects)
 	events.artifact.run()
+	s.deliverArrivals(proposal, len(events.objects) != 0)
 	return publicationAccepted
 }
 
@@ -107,6 +111,7 @@ func (s *Store) commitReplacement(
 	publications = s.appendReplacementArtifactLocked(id, ps, slot, publications)
 	s.unlockAll()
 	dispatchPublications(publications)
+	s.deliverArrivals(proposal, false)
 	return publicationAccepted
 }
 

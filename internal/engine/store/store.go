@@ -79,6 +79,8 @@ type shard struct {
 	slots        map[manifest.NamedResource]*producerSlot
 
 	generatedDeclarations map[manifest.NamedResource]*Child
+	// Inclusions waiting for their producer MUST be woken by the producer's next publication.
+	deferredArrivals map[manifest.NamedResource]struct{}
 }
 
 func (sh *shard) requireCapacityLocked(heads ...authority) {
@@ -201,6 +203,8 @@ type Store struct {
 
 	index    atomic.Pointer[manifest.DiscoveryIndex]
 	coverage map[manifest.NamedResource]*contributor
+	// arrivals counts deferred inclusion arrivals across shards, so publications skip the sweep.
+	arrivals atomic.Int64
 
 	// listeners is indexed by EventKind (1-based; index 0 unused). A
 	// fixed-size array beats a map here: the set of kinds is closed,

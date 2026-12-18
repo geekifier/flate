@@ -2199,6 +2199,16 @@ The Git package retains HEAD, index, status, and file-byte observations. Low-lev
 | `cache-lifecycle/source-prime-and-warm` | Prime a source cache, then reuse the same cache for the warm render and replay. | Reuse on replay. |
 | `source-errors/source-ref--held-error-scope-non-decode-error` | The loader package distinguishes a read error from a decode error. Unsupported readers remain not-run. | Package-only permission proof. |
 
+### Emitted source after inclusion
+
+`emitted-source-wake/reported` reduces a chart bump from issue #1774.
+A Kustomization with `commonMetadata`, `targetNamespace` and an unreadable `substituteFrom` Secret emits an OCIRepository and the HelmRelease that reads it.
+The head commit changes only the source tag.
+The admitted declaration differs from the stored one, so the store defers the source's arrival to the producer's next publication.
+The invalid reference keeps the fetch offline.
+Both snapshots report the source's own fetch failure, never a dependency that was not dispatched.
+The case asserts complete output twice with reset caches.
+
 ## GitRepository artifact link omissions
 
 `remote-base-artifact-links/` replays six cases from the Flux controller comparison.
